@@ -1,12 +1,18 @@
 name: VC CoinDCX push alerts
 
-# 4h candles close at 00, 04, 08, 12, 16, 20 UTC (05:30, 09:30, 13:30, 17:30, 21:30, 01:30 IST).
-# Call the notifier 3, 12 and 25 minutes after each close: GitHub's scheduler can run
-# late or skip a slot, and the notifier sends each signal only once, so repeats are safe.
+# Every 5 minutes: scan the newest candles and push
+#   ⚠ Forming   - a pattern appearing on the live, still-open 4h candle
+#   ✅ Confirmed - a pattern on the 4h candle that just closed
+# (4h candles close at 05:30, 09:30, 13:30, 17:30, 21:30, 01:30 IST.)
+# The notifier sends each signal once per stage, so late or repeated runs are safe.
 on:
   schedule:
-    - cron: "3,12,25 0,4,8,12,16,20 * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
 
 jobs:
   notify:
