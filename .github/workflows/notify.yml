@@ -1,0 +1,23 @@
+name: VC CoinDCX push alerts
+
+# 4h candles close at 00, 04, 08, 12, 16, 20 UTC (05:30, 09:30, 13:30, 17:30, 21:30, 01:30 IST).
+# Call the notifier 3, 12 and 25 minutes after each close: GitHub's scheduler can run
+# late or skip a slot, and the notifier sends each signal only once, so repeats are safe.
+on:
+  schedule:
+    - cron: "3,12,25 0,4,8,12,16,20 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Scan and push new signals
+        env:
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
+        run: |
+          curl -fsS --retry 2 --retry-delay 10 --max-time 90 \
+            -H "Authorization: Bearer $NOTIFY_SECRET" \
+            https://coindcx-bearish-scanner.vercel.app/api/notify
+          echo
